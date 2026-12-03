@@ -31,9 +31,11 @@ FRANJAS_ESPECIALES_DAMIAN = {
     # Lunes laborales con la grilla habitual de martes.
     date(2026, 12, 21): FRANJAS["martes"],
     date(2026, 12, 28): FRANJAS["martes"],
-    # Miércoles y jueves con apertura excepcional a las 09:00.
+    # Días con apertura excepcional a las 09:00.
     date(2026, 12, 23): [(time(9, 0), time(14, 0)), (time(15, 0), time(20, 0))],
     date(2026, 12, 24): [(time(9, 0), time(14, 0)), (time(15, 0), time(20, 0))],
+    date(2026, 12, 30): [(time(9, 0), time(14, 0)), (time(15, 0), time(20, 0))],
+    date(2026, 12, 31): [(time(9, 0), time(14, 0)), (time(15, 0), time(20, 0))],
 }
 # Intervalos temporales de 30 minutos para Damián:
 # del lunes 21 al sábado 26/12 y del lunes 28/12 al sábado 02/01.
