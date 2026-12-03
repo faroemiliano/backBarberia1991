@@ -35,6 +35,12 @@ FRANJAS_ESPECIALES_DAMIAN = {
     date(2026, 12, 23): [(time(9, 0), time(14, 0)), (time(15, 0), time(20, 0))],
     date(2026, 12, 24): [(time(9, 0), time(14, 0)), (time(15, 0), time(20, 0))],
 }
+# Intervalos temporales de 30 minutos para Damián. El segundo tramo corresponde
+# a enero de 2027, luego de las fechas especiales de diciembre.
+FECHAS_INTERVALO_30_DAMIAN = (
+    {date(2026, 12, dia) for dia in range(23, 29)}
+    | {date(2027, 1, dia) for dia in range(2, 6)}
+)
 
 def dia_espanol(fecha: date):
     return DIAS[fecha.strftime("%A").lower()]
@@ -54,12 +60,13 @@ def horarios_base_esperados():
     return horarios
 
 
-def horarios_de_franjas(fecha: date, franjas):
-    intervalo = (
-        INTERVALO_EXCEPCION
-        if fecha == FECHA_EXCEPCION_30
-        else INTERVALO
-    )
+def horarios_de_franjas(fecha: date, franjas, intervalo: int | None = None):
+    if intervalo is None:
+        intervalo = (
+            INTERVALO_EXCEPCION
+            if fecha == FECHA_EXCEPCION_30
+            else INTERVALO
+        )
     horarios = []
     for inicio, fin in franjas:
         hora_actual = inicio
@@ -78,10 +85,19 @@ def horarios_para_fecha(fecha: date):
 
 def horarios_para_barbero(fecha: date, barbero: Usuario):
     franjas_especiales = FRANJAS_ESPECIALES_DAMIAN.get(fecha)
+    intervalo = (
+        INTERVALO_EXCEPCION
+        if barbero.nombre == NOMBRE_DAMIAN and fecha in FECHAS_INTERVALO_30_DAMIAN
+        else None
+    )
     if barbero.nombre == NOMBRE_DAMIAN and franjas_especiales:
-        horarios = horarios_de_franjas(fecha, franjas_especiales)
+        horarios = horarios_de_franjas(fecha, franjas_especiales, intervalo)
     else:
-        horarios = horarios_para_fecha(fecha)
+        horarios = horarios_de_franjas(
+            fecha,
+            FRANJAS.get(dia_espanol(fecha), []),
+            intervalo,
+        )
 
     if barbero.nombre == NOMBRE_DAMIAN and horarios:
         return [*horarios, HORA_EXTRA_DAMIAN]
@@ -102,6 +118,19 @@ def asegurar_horario_extra_damian():
             return
 
         hoy = date.today()
+        fechas_a_recrear = [
+            fecha for fecha in FECHAS_INTERVALO_30_DAMIAN if fecha >= hoy
+        ]
+        if fechas_a_recrear:
+            # Solo se reemplazan franjas aún libres: las reservas existentes
+            # se conservan aunque pertenezcan a la grilla anterior.
+            db.query(Horario).filter(
+                Horario.barbero_id == damian.id,
+                Horario.fecha.in_(fechas_a_recrear),
+                Horario.disponible.is_(True),
+            ).delete(synchronize_session=False)
+            db.flush()
+
         existentes = {
             (fecha, hora)
             for fecha, hora in db.query(Horario.fecha, Horario.hora)
@@ -130,6 +159,7 @@ def asegurar_horario_extra_damian():
                 index_elements=["fecha", "hora", "barbero_id"]
             )
             db.execute(stmt)
+        if fechas_a_recrear or nuevos:
             db.commit()
     finally:
         db.close()
