@@ -35,11 +35,18 @@ FRANJAS_ESPECIALES_DAMIAN = {
     date(2026, 12, 23): [(time(9, 0), time(14, 0)), (time(15, 0), time(20, 0))],
     date(2026, 12, 24): [(time(9, 0), time(14, 0)), (time(15, 0), time(20, 0))],
 }
-# Intervalos temporales de 30 minutos para Damián. El segundo tramo corresponde
-# a enero de 2027, luego de las fechas especiales de diciembre.
+# Intervalos temporales de 30 minutos para Damián:
+# del lunes 21 al sábado 26/12 y del lunes 28/12 al sábado 02/01.
 FECHAS_INTERVALO_30_DAMIAN = (
-    {date(2026, 12, dia) for dia in range(23, 29)}
-    | {date(2027, 1, dia) for dia in range(2, 6)}
+    {date(2026, 12, dia) for dia in range(21, 27)}
+    | {date(2026, 12, dia) for dia in range(28, 32)}
+    | {date(2027, 1, dia) for dia in range(1, 3)}
+)
+# Incluye también los días antes configurados con 30 minutos para reconstruir
+# los horarios libres con la regla correcta al aplicar este cambio.
+FECHAS_A_RECONCILIAR_DAMIAN = (
+    {date(2026, 12, dia) for dia in range(21, 32)}
+    | {date(2027, 1, dia) for dia in range(1, 6)}
 )
 
 def dia_espanol(fecha: date):
@@ -119,7 +126,7 @@ def asegurar_horario_extra_damian():
 
         hoy = date.today()
         fechas_a_recrear = [
-            fecha for fecha in FECHAS_INTERVALO_30_DAMIAN if fecha >= hoy
+            fecha for fecha in FECHAS_A_RECONCILIAR_DAMIAN if fecha >= hoy
         ]
         if fechas_a_recrear:
             # Solo se reemplazan franjas aún libres: las reservas existentes
