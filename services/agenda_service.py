@@ -26,6 +26,8 @@ INTERVALO_EXCEPCION = 30
 FECHA_EXCEPCION_30 = date(2026, 11, 4)
 NOMBRE_DAMIAN = "Damian Pereyra"
 HORA_EXTRA_DAMIAN = time(20, 0)
+# Excepción temporal: Damián atenderá esos dos lunes con la grilla de martes.
+FECHAS_EXTRA_DAMIAN = {date(2026, 12, 21), date(2026, 12, 28)}
 
 def dia_espanol(fecha: date):
     return DIAS[fecha.strftime("%A").lower()]
@@ -45,14 +47,14 @@ def horarios_base_esperados():
     return horarios
 
 
-def horarios_para_fecha(fecha: date):
+def horarios_de_franjas(fecha: date, franjas):
     intervalo = (
         INTERVALO_EXCEPCION
         if fecha == FECHA_EXCEPCION_30
         else INTERVALO
     )
     horarios = []
-    for inicio, fin in FRANJAS.get(dia_espanol(fecha), []):
+    for inicio, fin in franjas:
         hora_actual = inicio
         while hora_actual < fin:
             horarios.append(hora_actual)
@@ -63,15 +65,23 @@ def horarios_para_fecha(fecha: date):
     return horarios
 
 
+def horarios_para_fecha(fecha: date):
+    return horarios_de_franjas(fecha, FRANJAS.get(dia_espanol(fecha), []))
+
+
 def horarios_para_barbero(fecha: date, barbero: Usuario):
-    horarios = horarios_para_fecha(fecha)
+    if barbero.nombre == NOMBRE_DAMIAN and fecha in FECHAS_EXTRA_DAMIAN:
+        horarios = horarios_de_franjas(fecha, FRANJAS["martes"])
+    else:
+        horarios = horarios_para_fecha(fecha)
+
     if barbero.nombre == NOMBRE_DAMIAN and horarios:
         return [*horarios, HORA_EXTRA_DAMIAN]
     return horarios
 
 
 def asegurar_horario_extra_damian():
-    """Agrega el turno de las 20:00 a Damián en los días laborales."""
+    """Completa la agenda especial y el turno de las 20:00 de Damián."""
     db = SesionLocal()
     try:
         damian = db.query(Usuario).filter(
@@ -96,12 +106,12 @@ def asegurar_horario_extra_damian():
         nuevos = []
         for i in range(365):
             fecha = hoy + timedelta(days=i)
-            if not horarios_para_fecha(fecha):
-                continue
-            if (fecha, HORA_EXTRA_DAMIAN) not in existentes:
+            for hora in horarios_para_barbero(fecha, damian):
+                if (fecha, hora) in existentes:
+                    continue
                 nuevos.append({
                     "fecha": fecha,
-                    "hora": HORA_EXTRA_DAMIAN,
+                    "hora": hora,
                     "disponible": True,
                     "barbero_id": damian.id,
                 })
