@@ -26,8 +26,15 @@ INTERVALO_EXCEPCION = 30
 FECHA_EXCEPCION_30 = date(2026, 11, 4)
 NOMBRE_DAMIAN = "Damian Pereyra"
 HORA_EXTRA_DAMIAN = time(20, 0)
-# Excepción temporal: Damián atenderá esos dos lunes con la grilla de martes.
-FECHAS_EXTRA_DAMIAN = {date(2026, 12, 21), date(2026, 12, 28)}
+# Excepciones temporales de diciembre para la agenda de Damián.
+FRANJAS_ESPECIALES_DAMIAN = {
+    # Lunes laborales con la grilla habitual de martes.
+    date(2026, 12, 21): FRANJAS["martes"],
+    date(2026, 12, 28): FRANJAS["martes"],
+    # Miércoles y jueves con apertura excepcional a las 09:00.
+    date(2026, 12, 23): [(time(9, 0), time(14, 0)), (time(15, 0), time(20, 0))],
+    date(2026, 12, 24): [(time(9, 0), time(14, 0)), (time(15, 0), time(20, 0))],
+}
 
 def dia_espanol(fecha: date):
     return DIAS[fecha.strftime("%A").lower()]
@@ -70,8 +77,9 @@ def horarios_para_fecha(fecha: date):
 
 
 def horarios_para_barbero(fecha: date, barbero: Usuario):
-    if barbero.nombre == NOMBRE_DAMIAN and fecha in FECHAS_EXTRA_DAMIAN:
-        horarios = horarios_de_franjas(fecha, FRANJAS["martes"])
+    franjas_especiales = FRANJAS_ESPECIALES_DAMIAN.get(fecha)
+    if barbero.nombre == NOMBRE_DAMIAN and franjas_especiales:
+        horarios = horarios_de_franjas(fecha, franjas_especiales)
     else:
         horarios = horarios_para_fecha(fecha)
 
